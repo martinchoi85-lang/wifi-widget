@@ -1,6 +1,6 @@
 # 🏛️ Project Structure & API Map
 
-*Generated automatically on: 2026-06-21 22:16:00*
+*Generated automatically on: 2026-06-21 23:16:30*
 
 ## 1. Directory & File Tree
 
@@ -28,6 +28,7 @@
 │   │   │   │   │   ├── choi/
 │   │   │   │   │   │   ├── wifiwidget/
 │   │   │   │   │   │   │   ├── MainActivity.kt
+│   │   │   │   │   │   │   ├── WifiWidgetApplication.kt
 │   │   │   │   │   │   │   ├── data/
 │   │   │   │   │   │   │   │   ├── NetworkStatusRepository.kt
 │   │   │   │   │   │   │   ├── model/
@@ -83,24 +84,57 @@
 │   │   │   │   │   ├── parent_coin_widget_info.xml
 │   │   │   │   │   ├── parent_safety_widget_1x1_info.xml
 │   │   │   │   │   ├── parent_safety_widget_2x2_info.xml
-│   │   │   ├── test/
-│   │   │   │   ├── java/
-│   │   │   │   │   ├── com/
-│   │   │   │   │   │   ├── choi/
+│   │   ├── test/
+│   │   │   ├── java/
+│   │   │   │   ├── com/
+│   │   │   │   │   ├── choi/
+│   │   │   │   │   │   ├── wifiwidget/
 │   │   │   │   │   │   │   ├── ExampleUnitTest.kt
-│   │   ├── build.gradle.kts
-│   │   ├── settings.gradle.kts
+├── build.gradle.kts
+├── settings.gradle.kts
 ```
 
 ## 2. Source Files & Function Lists
+
+### 📄 `app/src/androidTest/java/com/choi/wifiwidget/ExampleInstrumentedTest.kt`
+- `fun useAppContext()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/MainActivity.kt`
+- `fun onCreate()`
+- `fun Greeting()`
+- `fun GreetingPreview()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/WifiWidgetApplication.kt`
+- `fun onCreate()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/data/NetworkStatusRepository.kt`
+- `fun init()`
+- `fun onAvailable()`
+- `fun onLost()`
+- `fun onCapabilitiesChanged()`
+- `fun evaluateCurrentState()`
+- `fun onNetworkChanged()`
+- `fun pushStateToWidgets()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/ui/theme/Theme.kt`
+- `fun ParentFriendlyWiFiWidgetTheme()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/util/AppLogger.kt`
+- `fun d()`
+- `fun e()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentCoinWidget.kt`
+- `fun provideGlance()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentCoinWidgetReceiver.kt`
+- `fun onEnabled()`
+- `fun onDisabled()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget1x1.kt`
 - `fun provideGlance()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget1x1Receiver.kt`
 - `fun onEnabled()`
-- `fun onUpdate()`
-- `fun startObservingNetwork()`
 - `fun onDisabled()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget2x2.kt`
@@ -108,15 +142,7 @@
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget2x2Receiver.kt`
 - `fun onEnabled()`
-- `fun onUpdate()`
-- `fun startObservingNetwork()`
 - `fun onDisabled()`
 
-### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentCoinWidget.kt`
-- `fun provideGlance()`
-
-### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentCoinWidgetReceiver.kt`
-- `fun onEnabled()`
-- `fun onUpdate()`
-- `fun startObservingNetwork()`
-- `fun onDisabled()`
+### 📄 `app/src/test/java/com/choi/wifiwidget/ExampleUnitTest.kt`
+- `fun addition_isCorrect()`

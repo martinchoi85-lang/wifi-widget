@@ -4,12 +4,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import androidx.glance.appwidget.updateAll
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.WorkerParameters
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import com.choi.wifiwidget.model.WidgetUiState
 import com.choi.wifiwidget.util.AppLogger
 import com.choi.wifiwidget.widget.ParentCoinWidget
@@ -18,12 +15,15 @@ import com.choi.wifiwidget.widget.ParentSafetyWidget2x2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 
 object NetworkStatusRepository {
 
+    val WIFI_STATE_KEY = stringPreferencesKey("wifi_state")
+
     @Volatile
     private var initialized = false
+
+    private val scope = CoroutineScope(Dispatchers.IO)
 
     fun init(context: Context) {
         if (initialized) return
@@ -35,12 +35,12 @@ object NetworkStatusRepository {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
                     AppLogger.d("NetworkCallback onAvailable")
-                    updateAllWidgets(appContext)
+                    onNetworkChanged(appContext)
                 }
 
                 override fun onLost(network: Network) {
                     AppLogger.d("NetworkCallback onLost")
-                    updateAllWidgets(appContext)
+                    onNetworkChanged(appContext)
                 }
 
                 override fun onCapabilitiesChanged(
@@ -48,65 +48,59 @@ object NetworkStatusRepository {
                     networkCapabilities: NetworkCapabilities
                 ) {
                     AppLogger.d("NetworkCallback onCapabilitiesChanged")
-                    updateAllWidgets(appContext)
+                    onNetworkChanged(appContext)
                 }
             })
             initialized = true
             AppLogger.d("registerDefaultNetworkCallback registered")
-
-            enqueuePeriodicCheck(appContext)
         }
     }
 
-    fun getCurrentUiState(context: Context): WidgetUiState {
+    fun evaluateCurrentState(context: Context): WidgetUiState {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
         val isWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
         val isValidated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
         val state = if (isWifi && isValidated) WidgetUiState.SAFE else WidgetUiState.WARNING
-        AppLogger.d("getCurrentUiState", data = state)
+        AppLogger.d("evaluateCurrentState", data = state)
         return state
     }
 
-    private var updateJob: kotlinx.coroutines.Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO)
+    /**
+     * NetworkCallback에서 호출. ConnectivityManager에서 현재 상태를 평가한 뒤,
+     * Glance Preferences에 직접 기록(Write)하고 각 위젯의 update()를 트리거한다.
+     * 이렇게 해야 Glance가 상태 변경을 인지하고 provideGlance를 재실행한다.
+     */
+    private fun onNetworkChanged(context: Context) {
+        scope.launch {
+            val state = evaluateCurrentState(context)
+            val stateValue = state.name
+            AppLogger.d("onNetworkChanged pushing state to Glance Preferences", data = stateValue)
 
-    private fun updateAllWidgets(context: Context) {
-        updateJob?.cancel()
-        updateJob = scope.launch {
-            kotlinx.coroutines.delay(500) // 500ms 디바운스
-            try {
-                ParentSafetyWidget1x1().updateAll(context)
-                ParentSafetyWidget2x2().updateAll(context)
-                ParentCoinWidget().updateAll(context)
-                AppLogger.d("updateAllWidgets completed")
-            } catch (e: Exception) {
-                AppLogger.e("updateAllWidgets failed", e)
-            }
+            pushStateToWidgets(context, ParentSafetyWidget1x1(), stateValue)
+            pushStateToWidgets(context, ParentSafetyWidget2x2(), stateValue)
+            pushStateToWidgets(context, ParentCoinWidget(), stateValue)
+
+            AppLogger.d("onNetworkChanged all widgets updated")
         }
     }
 
-    private fun enqueuePeriodicCheck(context: Context) {
-        val request = PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES).build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "widget_periodic_update",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
-        AppLogger.d("PeriodicWork enqueued (15 min)")
-    }
-
-    class WidgetUpdateWorker(
-        private val context: Context,
-        params: WorkerParameters
-    ) : CoroutineWorker(context, params) {
-        override suspend fun doWork(): androidx.work.ListenableWorker.Result {
-            AppLogger.d("WidgetUpdateWorker doWork")
-            init(context)
-            ParentSafetyWidget1x1().updateAll(context)
-            ParentSafetyWidget2x2().updateAll(context)
-            ParentCoinWidget().updateAll(context)
-            return androidx.work.ListenableWorker.Result.success()
+    private suspend fun pushStateToWidgets(
+        context: Context,
+        widget: androidx.glance.appwidget.GlanceAppWidget,
+        stateValue: String
+    ) {
+        try {
+            val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(widget.javaClass)
+            AppLogger.d("pushStateToWidgets ${widget.javaClass.simpleName}", data = "ids=${glanceIds.size}")
+            for (glanceId in glanceIds) {
+                updateAppWidgetState(context, glanceId) { prefs ->
+                    prefs[WIFI_STATE_KEY] = stateValue
+                }
+                widget.update(context, glanceId)
+            }
+        } catch (e: Exception) {
+            AppLogger.e("pushStateToWidgets failed for ${widget.javaClass.simpleName}", error = e)
         }
     }
 }
