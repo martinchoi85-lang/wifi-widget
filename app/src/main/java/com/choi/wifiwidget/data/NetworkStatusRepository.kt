@@ -4,68 +4,109 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import androidx.annotation.RequiresPermission
+import androidx.glance.appwidget.updateAll
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import com.choi.wifiwidget.model.WidgetUiState
 import com.choi.wifiwidget.util.AppLogger
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import com.choi.wifiwidget.widget.ParentCoinWidget
+import com.choi.wifiwidget.widget.ParentSafetyWidget1x1
+import com.choi.wifiwidget.widget.ParentSafetyWidget2x2
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
-class NetworkStatusRepository(context: Context) {
+object NetworkStatusRepository {
 
-    private val connectivityManager =
-        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    @Volatile
+    private var initialized = false
 
-    @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
-    fun observeNetworkStatus(): Flow<WidgetUiState> = callbackFlow {
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                val capabilities = connectivityManager.getNetworkCapabilities(network)
-                val state = if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-                    WidgetUiState.SAFE
-                } else {
-                    WidgetUiState.WARNING
+    fun init(context: Context) {
+        if (initialized) return
+        synchronized(this) {
+            if (initialized) return
+            val appContext = context.applicationContext
+            val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    AppLogger.d("NetworkCallback onAvailable")
+                    updateAllWidgets(appContext)
                 }
-                AppLogger.d("Network onAvailable", data = state)
-                trySend(state)
-            }
 
-            override fun onLost(network: Network) {
-                AppLogger.d("Network onLost", data = WidgetUiState.WARNING)
-                trySend(WidgetUiState.WARNING)
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities
-            ) {
-                super.onCapabilitiesChanged(network, networkCapabilities)
-                val state = if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    WidgetUiState.SAFE
-                } else {
-                    WidgetUiState.WARNING
+                override fun onLost(network: Network) {
+                    AppLogger.d("NetworkCallback onLost")
+                    updateAllWidgets(appContext)
                 }
-                AppLogger.d("Network onCapabilitiesChanged", data = state)
-                trySend(state)
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    AppLogger.d("NetworkCallback onCapabilitiesChanged")
+                    updateAllWidgets(appContext)
+                }
+            })
+            initialized = true
+            AppLogger.d("registerDefaultNetworkCallback registered")
+
+            enqueuePeriodicCheck(appContext)
+        }
+    }
+
+    fun getCurrentUiState(context: Context): WidgetUiState {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        val isWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        val isValidated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val state = if (isWifi && isValidated) WidgetUiState.SAFE else WidgetUiState.WARNING
+        AppLogger.d("getCurrentUiState", data = state)
+        return state
+    }
+
+    private var updateJob: kotlinx.coroutines.Job? = null
+    private val scope = CoroutineScope(Dispatchers.IO)
+
+    private fun updateAllWidgets(context: Context) {
+        updateJob?.cancel()
+        updateJob = scope.launch {
+            kotlinx.coroutines.delay(500) // 500ms 디바운스
+            try {
+                ParentSafetyWidget1x1().updateAll(context)
+                ParentSafetyWidget2x2().updateAll(context)
+                ParentCoinWidget().updateAll(context)
+                AppLogger.d("updateAllWidgets completed")
+            } catch (e: Exception) {
+                AppLogger.e("updateAllWidgets failed", e)
             }
         }
+    }
 
-        AppLogger.d("Registering DefaultNetworkCallback")
-        connectivityManager.registerDefaultNetworkCallback(callback)
+    private fun enqueuePeriodicCheck(context: Context) {
+        val request = PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "widget_periodic_update",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+        AppLogger.d("PeriodicWork enqueued (15 min)")
+    }
 
-        val activeNetwork = connectivityManager.activeNetwork
-        val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
-        val initialState = if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-            WidgetUiState.SAFE
-        } else {
-            WidgetUiState.WARNING
-        }
-        AppLogger.d("Initial Network Status", data = initialState)
-        trySend(initialState)
-
-        awaitClose {
-            AppLogger.d("Unregistering NetworkCallback")
-            connectivityManager.unregisterNetworkCallback(callback)
+    class WidgetUpdateWorker(
+        private val context: Context,
+        params: WorkerParameters
+    ) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+            AppLogger.d("WidgetUpdateWorker doWork")
+            init(context)
+            ParentSafetyWidget1x1().updateAll(context)
+            ParentSafetyWidget2x2().updateAll(context)
+            ParentCoinWidget().updateAll(context)
+            return androidx.work.ListenableWorker.Result.success()
         }
     }
 }

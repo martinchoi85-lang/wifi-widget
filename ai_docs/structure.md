@@ -1,6 +1,6 @@
 # 🏛️ Project Structure & API Map
 
-*Generated automatically on: 2026-06-18 23:11:08*
+*Generated automatically on: 2026-06-21 22:16:00*
 
 ## 1. Directory & File Tree
 
@@ -42,14 +42,19 @@
 │   │   │   │   │   │   │   ├── widget/
 │   │   │   │   │   │   │   │   ├── ParentCoinWidget.kt
 │   │   │   │   │   │   │   │   ├── ParentCoinWidgetReceiver.kt
-│   │   │   │   │   │   │   │   ├── ParentSafetyWidget.kt
-│   │   │   │   │   │   │   │   ├── ParentSafetyWidgetReceiver.kt
+│   │   │   │   │   │   │   │   ├── ParentSafetyWidget1x1.kt
+│   │   │   │   │   │   │   │   ├── ParentSafetyWidget1x1Receiver.kt
+│   │   │   │   │   │   │   │   ├── ParentSafetyWidget2x2.kt
+│   │   │   │   │   │   │   │   ├── ParentSafetyWidget2x2Receiver.kt
 │   │   │   ├── res/
 │   │   │   │   ├── drawable/
 │   │   │   │   │   ├── bg_coin_safe.xml
 │   │   │   │   │   ├── bg_coin_warning.xml
+│   │   │   │   │   ├── bg_rounded_rect_safe.xml
+│   │   │   │   │   ├── bg_rounded_rect_warning.xml
 │   │   │   │   │   ├── ic_launcher_background.xml
 │   │   │   │   │   ├── ic_launcher_foreground.xml
+│   │   │   │   │   ├── ic_wifi.xml
 │   │   │   │   ├── mipmap-anydpi-v26/
 │   │   │   │   │   ├── ic_launcher.xml
 │   │   │   │   │   ├── ic_launcher_round.xml
@@ -76,39 +81,36 @@
 │   │   │   │   │   ├── backup_rules.xml
 │   │   │   │   │   ├── data_extraction_rules.xml
 │   │   │   │   │   ├── parent_coin_widget_info.xml
-│   │   │   │   │   ├── parent_safety_widget_info.xml
-│   │   ├── test/
-│   │   │   ├── java/
-│   │   │   │   ├── com/
-│   │   │   │   │   ├── choi/
-│   │   │   │   │   │   ├── wifiwidget/
+│   │   │   │   │   ├── parent_safety_widget_1x1_info.xml
+│   │   │   │   │   ├── parent_safety_widget_2x2_info.xml
+│   │   │   ├── test/
+│   │   │   │   ├── java/
+│   │   │   │   │   ├── com/
+│   │   │   │   │   │   ├── choi/
 │   │   │   │   │   │   │   ├── ExampleUnitTest.kt
-├── build.gradle.kts
-├── settings.gradle.kts
+│   │   ├── build.gradle.kts
+│   │   ├── settings.gradle.kts
 ```
 
 ## 2. Source Files & Function Lists
 
-### 📄 `app/src/androidTest/java/com/choi/wifiwidget/ExampleInstrumentedTest.kt`
-- `fun useAppContext()`
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget1x1.kt`
+- `fun provideGlance()`
 
-### 📄 `app/src/main/java/com/choi/wifiwidget/MainActivity.kt`
-- `fun onCreate()`
-- `fun Greeting()`
-- `fun GreetingPreview()`
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget1x1Receiver.kt`
+- `fun onEnabled()`
+- `fun onUpdate()`
+- `fun startObservingNetwork()`
+- `fun onDisabled()`
 
-### 📄 `app/src/main/java/com/choi/wifiwidget/data/NetworkStatusRepository.kt`
-- `fun observeNetworkStatus()`
-- `fun onAvailable()`
-- `fun onLost()`
-- `fun onCapabilitiesChanged()`
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget2x2.kt`
+- `fun provideGlance()`
 
-### 📄 `app/src/main/java/com/choi/wifiwidget/ui/theme/Theme.kt`
-- `fun ParentFriendlyWiFiWidgetTheme()`
-
-### 📄 `app/src/main/java/com/choi/wifiwidget/util/AppLogger.kt`
-- `fun d()`
-- `fun e()`
+### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget2x2Receiver.kt`
+- `fun onEnabled()`
+- `fun onUpdate()`
+- `fun startObservingNetwork()`
+- `fun onDisabled()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentCoinWidget.kt`
 - `fun provideGlance()`
@@ -118,15 +120,3 @@
 - `fun onUpdate()`
 - `fun startObservingNetwork()`
 - `fun onDisabled()`
-
-### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidget.kt`
-- `fun provideGlance()`
-
-### 📄 `app/src/main/java/com/choi/wifiwidget/widget/ParentSafetyWidgetReceiver.kt`
-- `fun onEnabled()`
-- `fun onUpdate()`
-- `fun startObservingNetwork()`
-- `fun onDisabled()`
-
-### 📄 `app/src/test/java/com/choi/wifiwidget/ExampleUnitTest.kt`
-- `fun addition_isCorrect()`

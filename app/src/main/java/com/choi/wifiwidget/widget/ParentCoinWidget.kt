@@ -3,64 +3,48 @@ package com.choi.wifiwidget.widget
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
-import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.padding
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.color.ColorProvider
+import androidx.glance.layout.size
 import com.choi.wifiwidget.R
 import com.choi.wifiwidget.model.WidgetUiState
 import com.choi.wifiwidget.util.AppLogger
 
 class ParentCoinWidget : GlanceAppWidget() {
-    companion object {
-        var currentState: WidgetUiState = WidgetUiState.SAFE
-    }
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        com.choi.wifiwidget.data.NetworkStatusRepository.init(context)
+        val currentState = com.choi.wifiwidget.data.NetworkStatusRepository.getCurrentUiState(context)
         AppLogger.d("ParentCoinWidget provideGlance called", data = currentState)
 
         provideContent {
-            val bgDrawable = if (currentState == WidgetUiState.SAFE) R.drawable.bg_coin_safe else R.drawable.bg_coin_warning
-            val iconText = if (currentState == WidgetUiState.SAFE) "✓" else "!"
-            val descText = if (currentState == WidgetUiState.SAFE) "무료" else "유료"
+            val bgDrawable = if (currentState == WidgetUiState.SAFE) {
+                R.drawable.bg_coin_safe
+            } else {
+                R.drawable.bg_coin_warning
+            }
 
             Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(ImageProvider(bgDrawable)),
+                modifier = GlanceModifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = GlanceModifier
+                        .size(60.dp)
+                        .background(ImageProvider(bgDrawable)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = iconText,
-                        style = TextStyle(
-                            color = ColorProvider(day = Color.White, night = Color.White),
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                    Text(
-                        text = descText,
-                        style = TextStyle(
-                            color = ColorProvider(day = Color.White, night = Color.White),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = GlanceModifier.padding(top = 2.dp)
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_wifi),
+                        contentDescription = "Wi-Fi Status",
+                        modifier = GlanceModifier.size(32.dp)
                     )
                 }
             }
