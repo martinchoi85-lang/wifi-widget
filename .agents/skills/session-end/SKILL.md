@@ -17,7 +17,7 @@ You are tasked with finalizing the current development session. Execute the foll
 1. **Automated Structure Update:** Execute the internal python script to refresh the project topology. Run the following command via Bash Tool:
    `python3 .agents/skills/session-end/scripts/generate_structure.py`
 2. **Session Summary:** Analyze all modifications, edits, and file creations made during this active session.
-3. **State Persistence:** Automatically update or overwrite `ai_docs/active_state.md` with the updated status, completed tasks, and pending TODO items for the next session.
+3. **State Persistence:** Automatically overwrite `ai_docs/active_state.md` with the updated status, completed tasks, and pending TODO items for the next session.
 4. **Commit Message Generation:** Generate a concise Git commit message in English adhering strictly to the Conventional Commits standard (e.g., `feat: ...`, `fix: ...`).
 
 ## Output Constraints & Formatting

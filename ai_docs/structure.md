@@ -1,6 +1,6 @@
 # 🏛️ Project Structure & API Map
 
-*Generated automatically on: 2026-06-21 23:16:30*
+*Generated automatically on: 2026-07-01 22:47:06*
 
 ## 1. Directory & File Tree
 
@@ -8,6 +8,7 @@
 . (root: ParentFriendlyWiFiWidget)
 ├── ai_docs/
 │   ├── ADR-001-Architecture-Decision.md
+│   ├── ADR-002-Background-and-Connectivity-Strategy.md
 │   ├── PRD.md
 │   ├── active_state.md
 │   ├── structure.md
@@ -23,6 +24,7 @@
 │   │   │   │   │   │   │   ├── ExampleInstrumentedTest.kt
 │   │   ├── main/
 │   │   │   ├── AndroidManifest.xml
+│   │   │   ├── ic_launcher-playstore.png
 │   │   │   ├── java/
 │   │   │   │   ├── com/
 │   │   │   │   │   ├── choi/
@@ -33,6 +35,8 @@
 │   │   │   │   │   │   │   │   ├── NetworkStatusRepository.kt
 │   │   │   │   │   │   │   ├── model/
 │   │   │   │   │   │   │   │   ├── WidgetUiState.kt
+│   │   │   │   │   │   │   ├── service/
+│   │   │   │   │   │   │   │   ├── NetworkMonitorService.kt
 │   │   │   │   │   │   │   ├── ui/
 │   │   │   │   │   │   │   │   ├── theme/
 │   │   │   │   │   │   │   │   │   ├── Color.kt
@@ -61,21 +65,27 @@
 │   │   │   │   │   ├── ic_launcher_round.xml
 │   │   │   │   ├── mipmap-hdpi/
 │   │   │   │   │   ├── ic_launcher.webp
+│   │   │   │   │   ├── ic_launcher_foreground.webp
 │   │   │   │   │   ├── ic_launcher_round.webp
 │   │   │   │   ├── mipmap-mdpi/
 │   │   │   │   │   ├── ic_launcher.webp
+│   │   │   │   │   ├── ic_launcher_foreground.webp
 │   │   │   │   │   ├── ic_launcher_round.webp
 │   │   │   │   ├── mipmap-xhdpi/
 │   │   │   │   │   ├── ic_launcher.webp
+│   │   │   │   │   ├── ic_launcher_foreground.webp
 │   │   │   │   │   ├── ic_launcher_round.webp
 │   │   │   │   ├── mipmap-xxhdpi/
 │   │   │   │   │   ├── ic_launcher.webp
+│   │   │   │   │   ├── ic_launcher_foreground.webp
 │   │   │   │   │   ├── ic_launcher_round.webp
 │   │   │   │   ├── mipmap-xxxhdpi/
 │   │   │   │   │   ├── ic_launcher.webp
+│   │   │   │   │   ├── ic_launcher_foreground.webp
 │   │   │   │   │   ├── ic_launcher_round.webp
 │   │   │   │   ├── values/
 │   │   │   │   │   ├── colors.xml
+│   │   │   │   │   ├── ic_launcher_background.xml
 │   │   │   │   │   ├── strings.xml
 │   │   │   │   │   ├── themes.xml
 │   │   │   │   ├── xml/
@@ -101,8 +111,8 @@
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/MainActivity.kt`
 - `fun onCreate()`
-- `fun Greeting()`
-- `fun GreetingPreview()`
+- `fun checkAndRequestNotificationPermission()`
+- `fun startNetworkMonitorService()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/WifiWidgetApplication.kt`
 - `fun onCreate()`
@@ -115,6 +125,12 @@
 - `fun evaluateCurrentState()`
 - `fun onNetworkChanged()`
 - `fun pushStateToWidgets()`
+
+### 📄 `app/src/main/java/com/choi/wifiwidget/service/NetworkMonitorService.kt`
+- `fun onBind()`
+- `fun onCreate()`
+- `fun onStartCommand()`
+- `fun createNotificationChannel()`
 
 ### 📄 `app/src/main/java/com/choi/wifiwidget/ui/theme/Theme.kt`
 - `fun ParentFriendlyWiFiWidgetTheme()`

@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Activate this style guide automatically whenever the user requests writing, refactoring, code review, or structural design of Kotlin/Android code.
+description: Activate this rule automatically whenever the user requests creating, refactoring, debugging, or optimizing Android Jetpack Glance widgets, background state synchronization, network tracking, or AppWidgetProvider lifecycles.
 ---
 
 ## 1. 기본 원칙
@@ -24,3 +24,12 @@ description: Activate this style guide automatically whenever the user requests 
 
 ## 5. 리소스 관리
 * 모든 문자열은 `strings.xml`에 하드코딩 없이 관리하며, 부모님이 읽기 쉬운 명확한 한국어(예: "와이파이 안심 연결됨", "데이터 요금 주의!")로 정의한다.
+
+## 6. Jetpack Glance State Management & Recomposition Rules
+* **No External State Pulling:** NEVER fetch dynamic or asynchronous status (e.g., repository calls, direct system service queries) synchronously inside the `provideGlance()` definition. This bypasses Glance's state tracking and triggers a critical Recomposition Skip, leaving the widget frozen.
+* **Mandatory Native State Definition:** You MUST use `PreferencesGlanceStateDefinition` to manage the widget's internal UI state. The UI inside `provideGlance()` must solely depend on the injected framework `currentState` context.
+* **State Push Architecture:** To refresh the UI from a background thread or a network callback:
+  1. Catch the event in the repository/receiver.
+  2. Write the new state directly into Glance's preferences using `updateAppWidgetState(context, glanceId)`.
+  3. Immediately trigger the layout update using `GlanceAppWidget.update(context, glanceId)`.
+* **Ban Anti-Patterns (Duct-Tape Fixes):** Do not attempt to solve delivery latency or synchronization issues by introducing arbitrary thread delays, WorkManager continuous polling, or redundant debounce logic unless explicitly instructed by the user. Rely strictly on native, unidirectional state-push mechanisms.
